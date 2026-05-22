@@ -12,12 +12,17 @@
             --primary: #3b82f6;
         }
 
+        /* Ajuste fundamental para móviles: asegura que los anchos incluyan el padding */
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             margin: 0;
-            padding: 20px;
+            padding: 15px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -25,30 +30,30 @@
 
         .header-container {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
 
         h1 {
             color: #1e293b;
             margin-bottom: 5px;
+            font-size: 24px;
         }
 
         p.subtitle {
             color: #64748b;
-            font-size: 16px;
+            font-size: 15px;
+            padding: 0 10px;
         }
 
-        /* Contenedor principal para ambas ruedas */
         .wheels-wrapper {
             display: flex;
             flex-wrap: wrap;
-            gap: 40px;
+            gap: 30px;
             justify-content: center;
             width: 100%;
             max-width: 1400px;
         }
 
-        /* Tarjeta individual de cada rueda */
         .wheel-card {
             background: var(--card-bg);
             padding: 25px;
@@ -58,17 +63,23 @@
             flex-direction: column;
             align-items: center;
             flex: 1;
-            min-width: 320px;
+            min-width: 100%; /* Por defecto ocupa el 100% en móviles */
             max-width: 600px;
             border-top: 6px solid;
         }
 
-        /* Colores decorativos para diferenciar las tarjetas */
+        /* En pantallas más grandes (tablets/PC), las tarjetas se dividen el espacio */
+        @media (min-width: 768px) {
+            .wheel-card {
+                min-width: 320px;
+            }
+        }
+
         #card-actual { border-top-color: #f59e0b; }
         #card-metas { border-top-color: #10b981; }
 
         .wheel-title {
-            font-size: 22px;
+            font-size: 20px;
             font-weight: bold;
             margin-bottom: 15px;
             text-align: center;
@@ -77,19 +88,34 @@
             gap: 10px;
         }
 
+        .canvas-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
         canvas {
             cursor: pointer;
             max-width: 100%;
             height: auto;
         }
 
-        /* Estilos de los controles */
         .controls-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, 1fr); /* 2 columnas en PC */
             gap: 10px;
             width: 100%;
             margin-top: 20px;
+        }
+
+        /* Optimización de controles para pantallas pequeñas */
+        @media (max-width: 500px) {
+            .controls-grid {
+                grid-template-columns: 1fr; /* 1 columna en celulares */
+            }
+            .wheel-card {
+                padding: 15px; /* Menos margen interno en celulares */
+            }
         }
 
         .score-box {
@@ -122,18 +148,43 @@
             text-align: right;
         }
 
-        .dashboard {
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 2px dashed #cbd5e1;
-            text-align: center;
+        /* Estilos de la nueva casilla de texto */
+        .action-plan {
             width: 100%;
+            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-top: 2px dashed #e2e8f0;
+            padding-top: 20px;
         }
 
-        .average-badge {
-            font-size: 24px;
+        .action-plan label {
             font-weight: bold;
-            color: var(--primary);
+            color: #0f172a;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .action-plan textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+            background-color: #f8fafc;
+        }
+
+        .action-plan textarea:focus {
+            outline: none;
+            border-color: #10b981;
+            background-color: #ffffff;
         }
     </style>
 </head>
@@ -147,48 +198,47 @@
     <div class="wheels-wrapper">
         <div class="wheel-card" id="card-actual">
             <div class="wheel-title">💡 ¿Cómo está tu vida hoy?</div>
-            <canvas id="canvasActual" width="450" height="450"></canvas>
-            <div class="controls-grid" id="controlsActual"></div>
-            <div class="dashboard">
-                <div class="average-badge" id="avgActual">5.0</div>
-                <div style="font-size: 12px; color: #64748b;">PROMEDIO ACTUAL</div>
+            <div class="canvas-container">
+                <canvas id="canvasActual" width="450" height="450"></canvas>
             </div>
+            <div class="controls-grid" id="controlsActual"></div>
         </div>
 
         <div class="wheel-card" id="card-metas">
             <div class="wheel-title">🎯 Fija metas y acciones</div>
-            <canvas id="canvasMetas" width="450" height="450"></canvas>
+            <div class="canvas-container">
+                <canvas id="canvasMetas" width="450" height="450"></canvas>
+            </div>
             <div class="controls-grid" id="controlsMetas"></div>
-            <div class="dashboard">
-                <div class="average-badge" id="avgMetas" style="color: #10b981;">5.0</div>
-                <div style="font-size: 12px; color: #64748b;">PROMEDIO PROYECTADO</div>
+            
+            <div class="action-plan">
+                <label for="metasTexto">📝 Mis propuestas y compromisos:</label>
+                <textarea id="metasTexto" placeholder="Escribe aquí las acciones específicas que vas a tomar para alcanzar los niveles de esta rueda (ej: 'Voy a dedicar 30 minutos al día a leer', 'Agendaré una salida mensual con mis amigos', etc.)"></textarea>
             </div>
         </div>
     </div>
 
     <script>
-        // Clase para instanciar múltiples ruedas independientes
         class InteractiveWheel {
-            constructor(canvasId, controlsId, avgId) {
+            constructor(canvasId, controlsId) {
                 this.canvas = document.getElementById(canvasId);
                 this.ctx = this.canvas.getContext('2d');
                 this.controlsContainer = document.getElementById(controlsId);
-                this.avgDisplay = document.getElementById(avgId);
                 
                 this.centerX = this.canvas.width / 2;
                 this.centerY = this.canvas.height / 2;
                 this.maxRadius = 160;
                 
-                // Base de datos local para esta instancia específica
+                // Las áreas ahora empiezan en 0
                 this.areas = [
-                    { name: 'Salud', value: 5, color: '#2ecc71' },
-                    { name: 'Dinero', value: 5, color: '#f1c40f' },
-                    { name: 'Amor', value: 5, color: '#e74c3c' },
-                    { name: 'Familia', value: 5, color: '#9b59b6' },
-                    { name: 'Profesión', value: 5, color: '#34495e' },
-                    { name: 'Desarrollo', value: 5, color: '#e67e22' },
-                    { name: 'Ocio', value: 5, color: '#1abc9c' },
-                    { name: 'Amigos', value: 5, color: '#3498db' }
+                    { name: 'Salud', value: 0, color: '#2ecc71' },
+                    { name: 'Dinero', value: 0, color: '#f1c40f' },
+                    { name: 'Amor', value: 0, color: '#e74c3c' },
+                    { name: 'Familia', value: 0, color: '#9b59b6' },
+                    { name: 'Profesión', value: 0, color: '#34495e' },
+                    { name: 'Desarrollo', value: 0, color: '#e67e22' },
+                    { name: 'Ocio', value: 0, color: '#1abc9c' },
+                    { name: 'Amigos', value: 0, color: '#3498db' }
                 ];
                 
                 this.numSlices = this.areas.length;
@@ -207,18 +257,17 @@
                     box.className = 'score-box';
                     box.style.setProperty('--color', area.color);
                     
-                    // ID único para los inputs de cada rueda
                     const inputId = `${this.canvas.id}-input-${index}`;
                     const valId = `${this.canvas.id}-val-${index}`;
                     
+                    // El mínimo del input ahora es 0
                     box.innerHTML = `
                         <span>${area.name}</span>
-                        <input type="range" id="${inputId}" min="1" max="10" step="1" value="${area.value}">
+                        <input type="range" id="${inputId}" min="0" max="10" step="1" value="${area.value}">
                         <div class="score-value" id="${valId}">${area.value}/10</div>
                     `;
                     this.controlsContainer.appendChild(box);
 
-                    // Evento del slider
                     document.getElementById(inputId).addEventListener('input', (e) => {
                         const val = parseInt(e.target.value);
                         this.areas[index].value = val;
@@ -232,7 +281,6 @@
                 this.canvas.addEventListener('click', (e) => {
                     const rect = this.canvas.getBoundingClientRect();
                     
-                    // Ajuste para escalar correctamente si el canvas se achica en pantallas pequeñas
                     const scaleX = this.canvas.width / rect.width;
                     const scaleY = this.canvas.height / rect.height;
                     
@@ -250,13 +298,13 @@
 
                     const sliceIndex = Math.floor(angle / this.sliceAngle) % this.numSlices;
                     
-                    let newValue = Math.ceil((distance / this.maxRadius) * 10);
+                    // Usar Math.round permite que si hacen clic bien al centro marque 0
+                    let newValue = Math.round((distance / this.maxRadius) * 10);
                     if (newValue > 10) newValue = 10;
-                    if (newValue < 1) newValue = 1;
+                    if (newValue < 0) newValue = 0;
 
                     this.areas[sliceIndex].value = newValue;
                     
-                    // Actualizar interfaz HTML correspondiente a esta instancia
                     document.getElementById(`${this.canvas.id}-input-${sliceIndex}`).value = newValue;
                     document.getElementById(`${this.canvas.id}-val-${sliceIndex}`).innerText = `${newValue}/10`;
 
@@ -267,18 +315,18 @@
             draw() {
                 this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-                // Dibujar niveles coloreados
+                // Dibujar niveles coloreados (solo si el valor es mayor a 0)
                 this.areas.forEach((area, i) => {
-                    const startAngle = i * this.sliceAngle + this.angleOffset;
-                    const endAngle = (i + 1) * this.sliceAngle + this.angleOffset;
-                    const currentRadius = (area.value / 10) * this.maxRadius;
+                    if (area.value > 0) {
+                        const startAngle = i * this.sliceAngle + this.angleOffset;
+                        const endAngle = (i + 1) * this.sliceAngle + this.angleOffset;
+                        const currentRadius = (area.value / 10) * this.maxRadius;
 
-                    if (currentRadius > 0) {
                         this.ctx.beginPath();
                         this.ctx.moveTo(this.centerX, this.centerY);
                         this.ctx.arc(this.centerX, this.centerY, currentRadius, startAngle, endAngle);
                         this.ctx.closePath();
-                        this.ctx.fillStyle = area.color + '66'; // Transparencia (Hex)
+                        this.ctx.fillStyle = area.color + '66'; 
                         this.ctx.fill();
                         
                         this.ctx.beginPath();
@@ -289,7 +337,7 @@
                     }
                 });
 
-                // Estructura de telaraña (líneas concéntricas)
+                // Estructura de telaraña
                 this.ctx.strokeStyle = '#e2e8f0';
                 this.ctx.lineWidth = 1;
                 for (let r = 1; r <= 10; r++) {
@@ -298,7 +346,6 @@
                     this.ctx.arc(this.centerX, this.centerY, radius, 0, 2 * Math.PI);
                     this.ctx.stroke();
 
-                    // Números guía
                     if (r % 2 === 0 || r === 10) {
                         this.ctx.fillStyle = '#94a3b8';
                         this.ctx.font = '10px Arial';
@@ -344,17 +391,13 @@
                     this.ctx.fillText(area.name.toUpperCase(), 0, 0);
                     this.ctx.restore();
                 });
-
-                // Actualizar Promedio
-                const sum = this.areas.reduce((acc, curr) => acc + curr.value, 0);
-                this.avgDisplay.innerText = (sum / this.areas.length).toFixed(1);
             }
         }
 
-        // Instanciar ambas ruedas al cargar la página
         window.onload = () => {
-            const ruedaActual = new InteractiveWheel('canvasActual', 'controlsActual', 'avgActual');
-            const ruedaMetas = new InteractiveWheel('canvasMetas', 'controlsMetas', 'avgMetas');
+            // Nota que ya no pasamos el ID del promedio
+            const ruedaActual = new InteractiveWheel('canvasActual', 'controlsActual');
+            const ruedaMetas = new InteractiveWheel('canvasMetas', 'controlsMetas');
         };
     </script>
 </body>
