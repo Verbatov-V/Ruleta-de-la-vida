@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rueda de la Vida - Taller Interactivo</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --text-color: #334155;
+            --card-bg: #ffffff;
+            --primary: #3b82f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            color: #64748b;
+            font-size: 16px;
+        }
+
+        /* Contenedor principal para ambas ruedas */
+        .wheels-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            justify-content: center;
+            width: 100%;
+            max-width: 1400px;
+        }
+
+        /* Tarjeta individual de cada rueda */
+        .wheel-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            min-width: 320px;
+            max-width: 600px;
+            border-top: 6px solid;
+        }
+
+        /* Colores decorativos para diferenciar las tarjetas */
+        #card-actual { border-top-color: #f59e0b; }
+        #card-metas { border-top-color: #10b981; }
+
+        .wheel-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        canvas {
+            cursor: pointer;
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Estilos de los controles */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .score-box {
+            background: #f1f5f9;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            border-left: 4px solid var(--color);
+        }
+
+        .score-box span {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #475569;
+        }
+
+        .score-box input {
+            width: 100%;
+            margin-top: 4px;
+            cursor: pointer;
+        }
+
+        .score-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--text-color);
+            margin-top: 2px;
+            text-align: right;
+        }
+
+        .dashboard {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed #cbd5e1;
+            text-align: center;
+            width: 100%;
+        }
+
+        .average-badge {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h1>Dinámica: La Rueda de la Vida</h1>
+        <p class="subtitle">Evalúa tu estado actual y planifica tus objetivos a futuro.</p>
+    </div>
+
+    <div class="wheels-wrapper">
+        <div class="wheel-card" id="card-actual">
+            <div class="wheel-title">💡 ¿Cómo está tu vida hoy?</div>
+            <canvas id="canvasActual" width="450" height="450"></canvas>
+            <div class="controls-grid" id="controlsActual"></div>
+            <div class="dashboard">
+                <div class="average-badge" id="avgActual">5.0</div>
+                <div style="font-size: 12px; color: #64748b;">PROMEDIO ACTUAL</div>
+            </div>
+        </div>
+
+        <div class="wheel-card" id="card-metas">
+            <div class="wheel-title">🎯 Fija metas y acciones</div>
+            <canvas id="canvasMetas" width="450" height="450"></canvas>
+            <div class="controls-grid" id="controlsMetas"></div>
+            <div class="dashboard">
+                <div class="average-badge" id="avgMetas" style="color: #10b981;">5.0</div>
+                <div style="font-size: 12px; color: #64748b;">PROMEDIO PROYECTADO</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Clase para instanciar múltiples ruedas independientes
+        class InteractiveWheel {
+            constructor(canvasId, controlsId, avgId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.controlsContainer = document.getElementById(controlsId);
+                this.avgDisplay = document.getElementById(avgId);
+                
+                this.centerX = this.canvas.width / 2;
+                this.centerY = this.canvas.height / 2;
+                this.maxRadius = 160;
+                
+                // Base de datos local para esta instancia específica
+                this.areas = [
+                    { name: 'Salud', value: 5, color: '#2ecc71' },
+                    { name: 'Dinero', value: 5, color: '#f1c40f' },
+                    { name: 'Amor', value: 5, color: '#e74c3c' },
+                    { name: 'Familia', value: 5, color: '#9b59b6' },
+                    { name: 'Profesión', value: 5, color: '#34495e' },
+                    { name: 'Desarrollo', value: 5, color: '#e67e22' },
+                    { name: 'Ocio', value: 5, color: '#1abc9c' },
+                    { name: 'Amigos', value: 5, color: '#3498db' }
+                ];
+                
+                this.numSlices = this.areas.length;
+                this.sliceAngle = (2 * Math.PI) / this.numSlices;
+                this.angleOffset = -Math.PI / 2;
+
+                this.initControls();
+                this.initEvents();
+                this.draw();
+            }
+
+            initControls() {
+                this.controlsContainer.innerHTML = '';
+                this.areas.forEach((area, index) => {
+                    const box = document.createElement('div');
+                    box.className = 'score-box';
+                    box.style.setProperty('--color', area.color);
+                    
+                    // ID único para los inputs de cada rueda
+                    const inputId = `${this.canvas.id}-input-${index}`;
+                    const valId = `${this.canvas.id}-val-${index}`;
+                    
+                    box.innerHTML = `
+                        <span>${area.name}</span>
+                        <input type="range" id="${inputId}" min="1" max="10" step="1" value="${area.value}">
+                        <div class="score-value" id="${valId}">${area.value}/10</div>
+                    `;
+                    this.controlsContainer.appendChild(box);
+
+                    // Evento del slider
+                    document.getElementById(inputId).addEventListener('input', (e) => {
+                        const val = parseInt(e.target.value);
+                        this.areas[index].value = val;
+                        document.getElementById(valId).innerText = `${val}/10`;
+                        this.draw();
+                    });
+                });
+            }
+
+            initEvents() {
+                this.canvas.addEventListener('click', (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    
+                    // Ajuste para escalar correctamente si el canvas se achica en pantallas pequeñas
+                    const scaleX = this.canvas.width / rect.width;
+                    const scaleY = this.canvas.height / rect.height;
+                    
+                    const mouseX = (e.clientX - rect.left) * scaleX;
+                    const mouseY = (e.clientY - rect.top) * scaleY;
+
+                    const dx = mouseX - this.centerX;
+                    const dy = mouseY - this.centerY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance > this.maxRadius + 15) return;
+
+                    let angle = Math.atan2(dy, dx) - this.angleOffset;
+                    if (angle < 0) angle += 2 * Math.PI;
+
+                    const sliceIndex = Math.floor(angle / this.sliceAngle) % this.numSlices;
+                    
+                    let newValue = Math.ceil((distance / this.maxRadius) * 10);
+                    if (newValue > 10) newValue = 10;
+                    if (newValue < 1) newValue = 1;
+
+                    this.areas[sliceIndex].value = newValue;
+                    
+                    // Actualizar interfaz HTML correspondiente a esta instancia
+                    document.getElementById(`${this.canvas.id}-input-${sliceIndex}`).value = newValue;
+                    document.getElementById(`${this.canvas.id}-val-${sliceIndex}`).innerText = `${newValue}/10`;
+
+                    this.draw();
+                });
+            }
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Dibujar niveles coloreados
+                this.areas.forEach((area, i) => {
+                    const startAngle = i * this.sliceAngle + this.angleOffset;
+                    const endAngle = (i + 1) * this.sliceAngle + this.angleOffset;
+                    const currentRadius = (area.value / 10) * this.maxRadius;
+
+                    if (currentRadius > 0) {
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(this.centerX, this.centerY);
+                        this.ctx.arc(this.centerX, this.centerY, currentRadius, startAngle, endAngle);
+                        this.ctx.closePath();
+                        this.ctx.fillStyle = area.color + '66'; // Transparencia (Hex)
+                        this.ctx.fill();
+                        
+                        this.ctx.beginPath();
+                        this.ctx.arc(this.centerX, this.centerY, currentRadius, startAngle, endAngle);
+                        this.ctx.strokeStyle = area.color;
+                        this.ctx.lineWidth = 2.5;
+                        this.ctx.stroke();
+                    }
+                });
+
+                // Estructura de telaraña (líneas concéntricas)
+                this.ctx.strokeStyle = '#e2e8f0';
+                this.ctx.lineWidth = 1;
+                for (let r = 1; r <= 10; r++) {
+                    this.ctx.beginPath();
+                    const radius = (r / 10) * this.maxRadius;
+                    this.ctx.arc(this.centerX, this.centerY, radius, 0, 2 * Math.PI);
+                    this.ctx.stroke();
+
+                    // Números guía
+                    if (r % 2 === 0 || r === 10) {
+                        this.ctx.fillStyle = '#94a3b8';
+                        this.ctx.font = '10px Arial';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.fillText(r, this.centerX, this.centerY - radius + 4);
+                    }
+                }
+
+                // Círculo exterior
+                this.ctx.beginPath();
+                this.ctx.arc(this.centerX, this.centerY, this.maxRadius, 0, 2 * Math.PI);
+                this.ctx.strokeStyle = '#334155';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+
+                // Radios y Textos
+                this.areas.forEach((area, i) => {
+                    const angle = i * this.sliceAngle + this.angleOffset;
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.centerX, this.centerY);
+                    this.ctx.lineTo(this.centerX + this.maxRadius * Math.cos(angle), this.centerY + this.maxRadius * Math.sin(angle));
+                    this.ctx.strokeStyle = '#64748b';
+                    this.ctx.lineWidth = 1;
+                    this.ctx.stroke();
+
+                    const textAngle = angle + this.sliceAngle / 2;
+                    const textRadius = this.maxRadius + 28;
+                    const tx = this.centerX + textRadius * Math.cos(textAngle);
+                    const ty = this.centerY + textRadius * Math.sin(textAngle);
+
+                    this.ctx.save();
+                    this.ctx.translate(tx, ty);
+                    
+                    let rotation = textAngle + Math.PI / 2;
+                    if (textAngle > 0 && textAngle < Math.PI) { rotation -= Math.PI; }
+                    this.ctx.rotate(rotation);
+
+                    this.ctx.fillStyle = '#0f172a';
+                    this.ctx.font = 'bold 12px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.textBaseline = 'middle';
+                    this.ctx.fillText(area.name.toUpperCase(), 0, 0);
+                    this.ctx.restore();
+                });
+
+                // Actualizar Promedio
+                const sum = this.areas.reduce((acc, curr) => acc + curr.value, 0);
+                this.avgDisplay.innerText = (sum / this.areas.length).toFixed(1);
+            }
+        }
+
+        // Instanciar ambas ruedas al cargar la página
+        window.onload = () => {
+            const ruedaActual = new InteractiveWheel('canvasActual', 'controlsActual', 'avgActual');
+            const ruedaMetas = new InteractiveWheel('canvasMetas', 'controlsMetas', 'avgMetas');
+        };
+    </script>
+</body>
+</html>
